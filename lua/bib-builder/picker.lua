@@ -32,9 +32,12 @@ function M.search()
       results = entries,
       entry_maker = function(entry)
         local author_raw = entry.fields.author or "Unknown Author"
-        local title = entry.fields.title or "No Title"
+        local title_raw = entry.fields.title or "No Title"
         local year = entry.fields.year or "n.d."
         
+        -- Clean up Title (remove nested braces like {{Word}} or {W}ord)
+        local title = title_raw:gsub("{", ""):gsub("}", "")
+
         -- Process author to "LastName et al" or "LastName"
         local author_display = author_raw
         if author_raw ~= "Unknown Author" then
@@ -99,7 +102,7 @@ function M.search()
         -- Insert citation keys into the document at cursor position
         if #keys_to_insert > 0 then
           local citation_str = table.concat(keys_to_insert, ", ")
-          vim.api.nvim_put({ citation_str }, "c", true, true)
+          vim.api.nvim_put({ citation_str }, "c", false, true)
         end
 
         if added_count > 0 then

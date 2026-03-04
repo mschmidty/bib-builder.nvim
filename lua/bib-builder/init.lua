@@ -29,9 +29,19 @@ function M.setup(opts)
 
   -- Create keymaps if enabled
   if M.opts.keymaps then
-    vim.keymap.set("n", "<leader>fb", function()
+    local search_fn = function()
       require("bib-builder.picker").search()
-    end, { desc = "Bib Builder: Find Citation", silent = true })
+    end
+    
+    local group = vim.api.nvim_create_augroup("BibBuilderKeymaps", { clear = true })
+    vim.api.nvim_create_autocmd("FileType", {
+      group = group,
+      pattern = { "markdown", "rmd", "quarto", "tex", "typst" },
+      callback = function()
+        vim.keymap.set("n", "<leader>fb", search_fn, { buffer = true, desc = "Bib Builder: Find Citation", silent = true })
+        vim.keymap.set("i", "!!", search_fn, { buffer = true, desc = "Bib Builder: Find Citation", silent = true })
+      end,
+    })
   end
 end
 

@@ -136,10 +136,39 @@ function M.parse_bib_file(path)
     else
       current_entry.raw = current_entry.raw .. line .. "\n"
       
-      -- Simple field extraction: field = {value} or field = "value"
-      local field, value = line:match("^%s*([%w_]+)%s*=%s*[{%\"'](.-)[}%\"']%s*,?%s*$")
+      -- Flexible field extraction:
+      -- Matches: field = {value}, field = "value", field = value,
+      local field, rest = line:match("^%s*([%w_%-]+)%s*=%s*(.*)$")
       if field then
-        current_entry.fields[field:lower()] = value
+        field = field:lower()
+        local value = rest
+        
+        -- Trim trailing comma and whitespace
+        value = value:gsub(",%s*$", "")
+        
+        -- Handle braced values: {value}
+        local braced = value:match("^{(.*)}$")
+        if braced then
+          value = braced
+        else
+          -- Handle quoted values: "value"
+          local quoted = value:match("^\"(.*)\"$")
+          if quoted then
+            value = quoted
+          end
+        end
+        
+        -- Clean up surrounding whitespace
+        value = value:gsub("^%s*(.-)%s*$", "%1")
+        current_entry.fields[field] = value
+
+        -- Fallback: if we just parsed 'date', and 'year' isn't set, extract year from date
+        if field == "date" and not current_entry.fields.year then
+          local y = value:match("^(%d%d%d%d)")
+          if y then
+            current_entry.fields.year = y
+          end
+        end
       end
 
       local _, open_count = line:gsub("{", "")
@@ -176,7 +205,6 @@ end
 
 function M.append_to_bib(dest_path, entry, key)
   if M.is_entry_in_file(dest_path, key) then
-    vim.notify("bib-builder: Entry " .. key .. " already exists in " .. dest_path, vim.log.levels.WARN)
     return false
   end
 
@@ -189,7 +217,9 @@ function M.append_to_bib(dest_path, entry, key)
   end
 
   if file then
-    file:write("\n" .. entry .. "\n")
+    -- Trim trailing newlines from the entry itself
+    local clean_entry = entry:gsub("^%s*(.-)%s*$", "%1")
+    file:write("\n" .. clean_entry .. "\n")
     file:close()
     return true
   else

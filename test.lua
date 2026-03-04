@@ -25,5 +25,9 @@ print(dest)
 local entries = utils.parse_bib_file("test_source.bib")
 print("Parsed entries:")
 for _, entry in ipairs(entries) do
-  print(string.format("Key: %s, Author: %s, Title: %s", entry.key, entry.fields.author or "nil", entry.fields.title or "nil"))
+  print(string.format("Key: %s, Author: %s, Year: %s, Title: %s", 
+    entry.key, 
+    entry.fields.author or "nil", 
+    entry.fields.year or "nil", 
+    entry.fields.title or "nil"))
 end
